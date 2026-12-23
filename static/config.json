@@ -1,0 +1,38 @@
+{
+  "title": "DataTrust AI",
+  "heading": "Trust what the data tells you.",
+  "category": "Analytics verification",
+  "subtitle": "Audit business metrics, reconcile independent calculations and stress-test rankings before accepting insights.",
+  "instructions": "Choose the business metric, reliability threshold and tool budget. Inspect or replace the underlying order records in JSON.",
+  "action": "Verify analytics",
+  "accent": "#11766f",
+  "side": "#113c3b",
+  "tint": "#e7f5f1",
+  "mark": "D",
+  "controls": [
+    {
+      "key": "metric",
+      "label": "Business metric",
+      "options": [
+        "revenue",
+        "units",
+        "orders"
+      ]
+    },
+    {
+      "key": "tolerance",
+      "label": "Maximum tolerated sensitivity",
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "budget",
+      "label": "Tool budget",
+      "min": 3,
+      "max": 10,
+      "step": 1
+    }
+  ],
+  "slug": "datatrust-ai"
+}
