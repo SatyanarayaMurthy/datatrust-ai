@@ -1,0 +1,37 @@
+{
+  "dataset": "synthetic controlled corruption",
+  "clean_total": 5670.0,
+  "runs": [
+    {
+      "seed": 0,
+      "raw_error": 502.0,
+      "canonical_error": 0.0,
+      "status": "Verified"
+    },
+    {
+      "seed": 1,
+      "raw_error": 550.0,
+      "canonical_error": 0.0,
+      "status": "Verified"
+    },
+    {
+      "seed": 2,
+      "raw_error": 614.0,
+      "canonical_error": 0.0,
+      "status": "Verified"
+    },
+    {
+      "seed": 3,
+      "raw_error": 576.0,
+      "canonical_error": 0.0,
+      "status": "Verified"
+    },
+    {
+      "seed": 4,
+      "raw_error": 440.0,
+      "canonical_error": 0.0,
+      "status": "Verified"
+    }
+  ],
+  "limitations": "Duplicate-only recovery experiment; conflicting records require abstention/review, not imputation."
+}

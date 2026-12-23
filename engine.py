@@ -38,8 +38,10 @@ def clean(rows):
             else:conflicts.append(ident)
             continue
         seen[ident]=r;kept.append(dict(r))
-    if not kept:raise ValueError('No valid records')
-    return kept,{'invalid':invalid,'duplicates':duplicates,'conflicts':sorted(set(conflicts))}
+    contested=set(conflicts)
+    kept=[r for r in kept if r['order_id'] not in contested]
+    if not kept:raise ValueError('No valid uncontested records')
+    return kept,{'invalid':invalid,'duplicates':duplicates,'conflicts':sorted(contested)}
 def amount(r,metric):
     return r['quantity']*r['price'] if metric=='revenue' else r['quantity'] if metric=='units' else 1
 def totals(rows,metric):
@@ -56,12 +58,12 @@ def winner(d):return next(iter(d)) if d else None
 def anomaly(rows):
     by=defaultdict(list)
     for r in rows:by[r['product']].append(r['price'])
-    flagged=[]
-    for i,r in enumerate(rows):
-        values=by[r['product']]
+    bounds={}
+    for product,values in by.items():
         if len(values)<5:continue
         med=float(np.median(values));mad=float(np.median(np.abs(np.asarray(values)-med)))
-        if abs(r['price']-med)>max(3.5*1.4826*mad,med*.5,1e-6):flagged.append(i)
+        bounds[product]=(med,max(3.5*1.4826*mad,med*.5,1e-6))
+    flagged=[i for i,r in enumerate(rows) if r['product'] in bounds and abs(r['price']-bounds[r['product']][0])>bounds[r['product']][1]]
     return flagged
 def run(case):
     rows,tol=checked(case);metric=case['metric']; trace=[]
@@ -90,6 +92,6 @@ def run(case):
     top=winner(canonical);stability=sum(winner(v)==top for v in scenarios.values())/len(scenarios)
     delta=abs(sum(base.values())-sum(canonical.values()))/max(abs(sum(canonical.values())),1e-12)
     complete=suspects is not None and (not suspects or 'Exclude price anomalies' in scenarios) and any(k.startswith('Without day') for k in scenarios)
-    status='Verified' if complete and reconciled and stability>=1-tol and delta<=tol and not audit['conflicts'] else 'Needs review'
+    status='Verified' if complete and reconciled and stability>=1-tol and delta<=tol and not audit['conflicts'] and len(audit['invalid'])/len(rows)<=tol else 'Needs review'
     comparison=[{'scenario':k,'winner':winner(v),'total':round(sum(v.values()),2),'canonical_winner_value':round(v.get(top,0),2)} for k,v in scenarios.items()]
-    return {'status':status,'metrics':{'Canonical total':round(sum(canonical.values()),2),'Decision stability %':round(100*stability,2),'Invalid rows':len(audit['invalid']),'Duplicate rows':len(audit['duplicates']),'SQL reconciliation':'PASS' if reconciled else 'FAIL'},'summary':f'{top} leads the deduplicated ranking. {status}: ranking sensitivity is {1-stability:.1%}; total changed {delta:.1%}.','trace':trace,'tables':{'Product ranking':[{'product':k,'value':round(v,2)} for k,v in canonical.items()],'Scenario reconciliation':comparison,'Quality findings':[{'type':k,'count':len(v),'examples':str(v[:8])} for k,v in audit.items()]+[{'type':'price anomalies','count':len(suspects or []),'examples':str((suspects or [])[:8])}]},'chart':{'title':'Verified product ranking','labels':list(canonical),'values':list(canonical.values())},'limitations':['Synthetic demonstration; uploaded data are not independently verified.','Stress scenarios quantify sensitivity, not probability or causal effects.','Duplicate order IDs assume one line per order; conflicts require review.','No live LLM or GPU needed; tool selection uses a bounded deterministic policy.']}
+    return {'status':status,'metrics':{'Canonical total':round(sum(canonical.values()),2),'Decision stability %':round(100*stability,2),'Invalid rows':len(audit['invalid']),'Duplicate rows':len(audit['duplicates']),'SQL reconciliation':'PASS' if reconciled else 'FAIL'},'summary':f'{top} leads the deduplicated ranking. {status}: ranking sensitivity is {1-stability:.1%}; total changed {delta:.1%}.','trace':trace,'tables':{'Product ranking':[{'product':k,'value':round(v,2)} for k,v in canonical.items()],'Scenario reconciliation':comparison,'Quality findings':[{'type':k,'count':len(v),'examples':str(v[:8])} for k,v in audit.items()]+[{'type':'price anomalies','count':len(suspects or []),'examples':str((suspects or [])[:8])}]},'chart':{'title':'Verified product ranking','labels':list(canonical),'values':list(canonical.values())},'limitations':['Synthetic demonstration; uploaded data are not independently verified.','Stress scenarios quantify sensitivity, not probability or causal effects.','Duplicate order IDs assume one line per order; conflicting valid orders are quarantined entirely.','No live LLM or GPU needed; tool selection uses a bounded deterministic policy.']}

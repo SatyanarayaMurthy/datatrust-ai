@@ -15,3 +15,11 @@ class DomainTests(unittest.TestCase):
  def test_invalid(self):
   for change in [{'records':[]},{'metric':'bad'},{'tolerance':float('nan')},{'budget':True}]:
    with self.assertRaises(ValueError):run(dict(demo(),**change))
+
+ def test_conflict_quarantine(self):
+  c=demo(); rows=c['records'][:12]; altered=dict(rows[0],price=99); kept,audit=clean(rows+[altered])
+  self.assertIn(rows[0]['order_id'],audit['conflicts']);self.assertNotIn(rows[0]['order_id'],[r['order_id'] for r in kept])
+ def test_many_invalid_requires_review(self):
+  rows=[dict(order_id=str(i),product='A',quantity=2,price=3,day=1+i%2) for i in range(6)]
+  rows+= [dict(order_id='bad'+str(i),product='A',quantity=None,price=3,day=1) for i in range(3)]
+  self.assertEqual(run(dict(records=rows,metric='orders',tolerance=.1,budget=8))['status'],'Needs review')
